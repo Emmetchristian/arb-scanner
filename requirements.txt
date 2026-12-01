@@ -1,0 +1,5 @@
+flask>=3.0
+cryptography>=42
+polymarket-us>=2.4
+qrcode>=7.4
+scipy>=1.10

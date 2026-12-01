@@ -1,0 +1,947 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Arb Scanner">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/static/icon.svg">
+<link rel="apple-touch-icon" href="/static/icon.svg">
+<title>Arb Scanner</title>
+<style>
+:root{
+  --bg:#0f1115; --panel:#171a21; --panel2:#1e222b; --line:#2a2f3a; --text:#e8eaf0; --muted:#9aa3b2;
+  --green:#3ddc97; --green-bg:rgba(61,220,151,.12); --amber:#f5b942; --amber-bg:rgba(245,185,66,.12);
+  --red:#ff6b6b; --red-bg:rgba(255,107,107,.12); --blue:#6aa8ff; --blue-bg:rgba(106,168,255,.12);
+  --kalshi:#00d18b; --poly:#5b8cff; --radius:12px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+a{color:var(--blue);text-decoration:none} a:hover{text-decoration:underline}
+button{font:inherit;cursor:pointer;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:8px 14px}
+button:hover{border-color:#3a4150}
+button.primary{background:var(--green);border-color:var(--green);color:#06140e;font-weight:600}
+button.danger{background:var(--red);border-color:var(--red);color:#1a0505;font-weight:600}
+button.ghost{background:transparent}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,textarea{font:inherit;width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:9px 11px}
+textarea{font-family:ui-monospace,Menlo,monospace;font-size:12px;min-height:110px}
+label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px 60px}
+header{position:sticky;top:0;z-index:5;background:rgba(15,17,21,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.hbar{max-width:1100px;margin:0 auto;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.logo{font-weight:700;font-size:17px;letter-spacing:-.2px}
+.logo span{color:var(--green)}
+.pill{font-size:12px;padding:3px 9px;border-radius:99px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.pill.live{background:var(--red-bg);border-color:var(--red);color:var(--red);font-weight:600}
+.pill.paper{background:var(--blue-bg);border-color:var(--blue);color:var(--blue)}
+.pill.demo{background:var(--amber-bg);border-color:var(--amber);color:var(--amber)}
+.spacer{flex:1}
+.scanline{font-size:13px;color:var(--muted)}
+nav{max-width:1100px;margin:0 auto;padding:0 16px;display:flex;gap:4px;overflow-x:auto}
+nav button{border:none;background:none;border-bottom:2px solid transparent;border-radius:0;padding:10px 12px;color:var(--muted)}
+nav button.on{color:var(--text);border-bottom-color:var(--green)}
+.badge{display:inline-block;min-width:18px;padding:0 6px;border-radius:99px;background:var(--green);color:#06140e;font-size:11px;font-weight:700;margin-left:4px}
+.badge.red{background:var(--red)}
+h2{font-size:15px;margin:26px 0 10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.6px}
+.banner{margin:18px 0 0;padding:12px 14px;border-radius:var(--radius);border:1px solid var(--line);background:var(--panel);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.banner.warn{border-color:var(--amber);background:var(--amber-bg)}
+.banner.err{border-color:var(--red);background:var(--red-bg)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:12px}
+.opp-top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.edge{font-size:24px;font-weight:700;color:var(--green);letter-spacing:-.5px}
+.edge small{font-size:13px;font-weight:500;color:var(--muted)}
+.sub{color:var(--muted);font-size:13px}
+.tag{font-size:12px;padding:2px 8px;border-radius:6px;font-weight:600}
+.tag.ok{background:var(--green-bg);color:var(--green)} .tag.rev{background:var(--amber-bg);color:var(--amber)}
+.tag.bad{background:var(--red-bg);color:var(--red)} .tag.info{background:var(--blue-bg);color:var(--blue)}
+.legs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+@media(max-width:700px){.legs{grid-template-columns:1fr}}
+.leg{background:var(--panel2);border-radius:10px;padding:12px;border-left:3px solid var(--line)}
+.leg.k{border-left-color:var(--kalshi)} .leg.p{border-left-color:var(--poly)}
+.venue{font-size:12px;font-weight:700;letter-spacing:.4px;text-transform:uppercase}
+.leg.k .venue{color:var(--kalshi)} .leg.p .venue{color:var(--poly)}
+.q{margin:4px 0 8px}
+.buy{font-weight:600}
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.row:last-child{border-bottom:none}
+.row .grow{flex:1;min-width:0}
+.trunc{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empty{text-align:center;color:var(--muted);padding:40px 16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:800px){.grid2{grid-template-columns:1fr}}
+.steps{margin:6px 0 0;padding-left:20px;color:var(--muted);font-size:13px}
+.steps li{margin:3px 0}
+.bal{font-size:28px;font-weight:700}
+.err{color:var(--red);font-size:13px;margin-top:8px}
+.okmsg{color:var(--green);font-size:13px;margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)} th{color:var(--muted);font-weight:500}
+.toggle{display:flex;align-items:center;gap:12px;padding:14px;border-radius:10px;background:var(--panel2);margin-top:14px}
+.switch{position:relative;width:46px;height:26px;flex:none}
+.switch input{display:none}
+.switch span{position:absolute;inset:0;background:var(--line);border-radius:99px;transition:.2s}
+.switch span:before{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+.switch input:checked+span{background:var(--red)} .switch input:checked+span:before{transform:translateX(20px)}
+/* modal */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center;z-index:20}
+.modal-bg.on{display:flex}
+@media(min-width:700px){.modal-bg{align-items:center}}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:16px 16px 0 0;width:100%;max-width:560px;max-height:92vh;overflow:auto;padding:20px}
+@media(min-width:700px){.modal{border-radius:16px}}
+.modal h3{margin:0 0 4px;font-size:18px}
+.step{display:flex;gap:12px;padding:12px;background:var(--panel2);border-radius:10px;margin-top:10px}
+.num{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
+.step.k .num{background:var(--kalshi);color:#06140e} .step.p .num{background:var(--poly);color:#fff}
+.math{margin-top:14px;font-size:14px}
+.math div{display:flex;justify-content:space-between;padding:4px 0}
+.math .total{border-top:1px solid var(--line);margin-top:6px;padding-top:9px;font-weight:700;color:var(--green);font-size:16px}
+.check{display:flex;gap:10px;align-items:flex-start;margin-top:16px;font-size:14px}
+.check input{width:auto;margin-top:3px}
+.verdict{padding:14px;border-radius:10px;margin-top:14px;font-weight:600;font-size:16px}
+.verdict.good{background:var(--green-bg);color:var(--green);border:1px solid var(--green)}
+.verdict.marginal{background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber)}
+.verdict.skip{background:var(--red-bg);color:var(--red);border:1px solid var(--red)}
+.verdict small{display:block;font-weight:400;color:var(--text);opacity:.85;margin-top:3px;font-size:13px}
+.chk{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.chk:last-child{border-bottom:none}
+.chk .ic{width:20px;flex:none;text-align:center;font-weight:700}
+.chk.ok .ic{color:var(--green)} .chk.warn .ic{color:var(--amber)} .chk.bad .ic{color:var(--red)} .chk.info .ic{color:var(--blue)}
+.ladders{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ladder td.used{color:var(--green);font-weight:600}
+.rules{font-size:13px;color:var(--muted);background:var(--panel2);border-radius:10px;padding:10px;max-height:160px;overflow:auto;white-space:pre-wrap}
+.modal.wide{max-width:760px}
+h4{margin:18px 0 6px;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);padding:10px 16px;border-radius:10px;z-index:30;display:none;max-width:90vw}
+.hidden{display:none!important}
+</style>
+<style>
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:16px;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius)}
+.filters .lbl{font-size:12px;color:var(--muted);margin-right:2px}
+.chip{font-size:13px;padding:5px 11px;border-radius:99px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);cursor:pointer}
+.chip.on{background:var(--green-bg);border-color:var(--green);color:var(--green);font-weight:600}
+.fgroup{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.sep{width:1px;height:22px;background:var(--line);margin:0 4px}
+.kind{font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;padding:2px 8px;border-radius:6px}
+.kind.arb{background:var(--green-bg);color:var(--green)} .kind.hedged{background:var(--blue-bg);color:var(--blue)} .kind.value{background:var(--amber-bg);color:var(--amber)}
+.pay{font-size:13px;font-weight:600;color:var(--text)}
+.oc{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;margin:4px 0 0}
+.oc b.pos{color:var(--green)} .oc b.neg{color:var(--red)}
+.legs3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin:12px 0}
+.leg{border-left-color:var(--blue)}
+.leg.gemini{border-left-color:#22d3ee} .leg.gemini .venue{color:#22d3ee}
+.leg.robinhood{border-left-color:#ccff00} .leg.robinhood .venue{color:#b5e000}
+.lk{font-size:12px;color:var(--muted);margin-left:4px} .lk.ok{color:var(--kalshi)} .lk.warn{color:var(--amber)}
+.trackrow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:8px;font-size:14px}
+.trackrow input{width:90px;margin:0 0 0 4px;display:inline-block}
+.ptab{border-collapse:collapse;font-size:13px;min-width:100%} .ptab th,.ptab td{padding:4px 8px;border-bottom:1px solid rgba(255,255,255,.07);text-align:right;white-space:nowrap}
+.ptab th:first-child,.ptab td:first-child{text-align:left;white-space:normal}
+.byhand{display:inline-block;margin-top:6px;padding:3px 8px;border-radius:999px;font-size:12px;font-weight:600;background:rgba(245,158,11,.15);color:var(--amber)}
+.explain{margin-top:10px;border:1px solid var(--line,#2a2f3a);border-radius:10px;padding:8px 12px;background:rgba(255,255,255,.02)}
+.explain summary{cursor:pointer;font-weight:600;color:var(--blue,#5b8cff)}
+.explain p{margin:8px 0;font-size:14px;line-height:1.45}
+.explain .tw{overflow-x:auto;margin:8px 0}
+.explain table{border-collapse:collapse;font-size:13px;min-width:100%}
+.explain th,.explain td{padding:5px 8px;border-bottom:1px solid rgba(255,255,255,.07);text-align:right;white-space:nowrap}
+.explain th:first-child,.explain td:first-child{text-align:left;white-space:normal;min-width:150px}
+.explain th{font-weight:600;color:var(--muted);vertical-align:bottom}
+.explain td.paid{color:var(--kalshi)} .explain td.zero{color:var(--muted)}
+.explain tr.lose td{background:rgba(239,68,68,.08)}
+.explain th.assume{color:var(--amber)}
+.explain ul{margin:6px 0 4px 18px;padding:0;font-size:14px;line-height:1.45}
+.explain li{margin:4px 0}
+.states{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin-top:6px}
+.leg.kalshi{border-left-color:var(--kalshi)} .leg.poly{border-left-color:var(--poly)} .leg.predictit{border-left-color:#c084fc} .leg.book{border-left-color:var(--amber)}
+.leg .venue{color:var(--muted)} .leg.kalshi .venue{color:var(--kalshi)} .leg.poly .venue{color:var(--poly)} .leg.predictit .venue{color:#c084fc} .leg.book .venue{color:var(--amber)}
+details.how{margin-top:12px;font-size:13px;color:var(--muted)}
+details.how summary{cursor:pointer;color:var(--blue)}
+details.how pre{white-space:pre-wrap;font-family:ui-monospace,Menlo,monospace;font-size:12px;background:var(--panel2);padding:10px;border-radius:8px;color:var(--text)}
+.sports{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:4px;max-height:260px;overflow:auto;margin-top:8px}
+.sports label{display:flex;gap:6px;align-items:center;margin:0;color:var(--text);font-size:13px}
+.sports input{width:auto}
+.vrow{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.vrow input{width:auto}
+.chance{font-weight:700}
+.chance.hi{color:var(--green)} .chance.mid{color:var(--amber)} .chance.lo{color:var(--red)}
+.qr{background:#fff;border-radius:10px;padding:8px;width:180px;height:180px;display:grid;place-items:center}
+.qr svg{width:100%;height:100%}
+.pin{font:700 28px ui-monospace,Menlo,monospace;letter-spacing:4px}
+.urlbox{font:14px ui-monospace,Menlo,monospace;background:var(--panel2);padding:8px 10px;border-radius:8px;word-break:break-all}
+.phonegrid{display:grid;grid-template-columns:200px 1fr;gap:16px;align-items:start}
+@media(max-width:700px){
+  .phonegrid{grid-template-columns:1fr}
+  .wrap{padding:0 12px 80px}
+  .hbar{padding:10px 12px;gap:8px}
+  .scanline{order:5;width:100%;font-size:12px}
+  .filters{flex-direction:column;align-items:stretch;gap:8px;padding:10px}
+  .filters .sep{display:none}
+  .filters .fgroup{flex-wrap:nowrap;white-space:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .filters .lbl{min-width:96px}
+  .chip{padding:7px 12px}
+  .edge{font-size:21px}
+  .oc{gap:6px 14px}
+  .card{padding:14px}
+  .actions button{padding:10px 14px}
+  h2{font-size:13px;margin-top:22px}
+  .legs3{grid-template-columns:1fr}
+  .ladders{grid-template-columns:1fr}
+  .modal{padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+}
+body{padding-top:env(safe-area-inset-top)}
+</style>
+</head>
+<body>
+<header>
+  <div class="hbar">
+    <div class="logo">Arb<span>Scanner</span></div>
+    <span id="modePill" class="pill">…</span>
+    <span class="spacer"></span>
+    <span id="scanLine" class="scanline">Starting…</span>
+    <button class="ghost" onclick="scanNow(event)" title="Shift-click to re-download every market">↻ Refresh</button>
+  </div>
+  <nav>
+    <button data-tab="opps" class="on">Opportunities <span id="oppCount" class="badge hidden"></span></button>
+    <button data-tab="accounts">Accounts</button>
+    <button data-tab="trades">Trades <span id="tradeAlert" class="badge red hidden">!</span></button>
+    <button data-tab="settings">Settings</button>
+  </nav>
+</header>
+
+<div class="wrap">
+  <!-- ============ OPPORTUNITIES ============ -->
+  <section id="tab-opps">
+    <div id="connectBanner" class="banner warn hidden">
+      <span>Scanning works now. To trade on Kalshi / Polymarket from here, connect those accounts.</span>
+      <span class="spacer"></span><button onclick="showTab('accounts')">Connect accounts</button>
+    </div>
+    <div id="scanErr" class="banner err hidden"></div>
+
+    <div class="filters">
+      <div class="fgroup"><span class="lbl">Pays out within</span><span id="fDays"></span></div>
+      <span class="sep"></span>
+      <div class="fgroup"><span class="lbl">Hedge level</span><span id="fHedge"></span></div>
+      <span class="sep"></span>
+      <div class="fgroup"><span class="lbl">Sort</span><span id="fSort"></span></div>
+      <span class="sep"></span>
+      <div class="fgroup"><span id="fMisc"></span></div>
+    </div>
+    <details class="how"><summary>How the math and score work</summary><pre id="howText"></pre></details>
+
+    <h2>Arbitrage <span class="sub" style="text-transform:none;letter-spacing:0">— profit locked in whatever happens</span></h2>
+    <div id="sec-arb"></div>
+    <h2 id="h-hedged">Highly hedged <span class="sub" style="text-transform:none;letter-spacing:0">— small worst case, positive expected value</span></h2>
+    <div id="sec-hedged"></div>
+    <div id="wrap-value" class="hidden">
+      <h2>Value bets <span class="sub" style="text-transform:none;letter-spacing:0">— one side, NOT hedged, can lose it all</span></h2>
+      <div id="sec-value"></div>
+    </div>
+    <h2>Near misses <span class="sub" style="text-transform:none;letter-spacing:0">— same bet on two sites, just short of profitable (or too thin)</span></h2>
+    <div id="near"></div>
+    <h2>Your confirmed pairs <span class="sub" style="text-transform:none;letter-spacing:0">— watching, nothing that passes your filters right now</span></h2>
+    <div id="watch"></div>
+  </section>
+
+  <!-- ============ ACCOUNTS ============ -->
+  <section id="tab-accounts" class="hidden">
+    <h2>Linked accounts</h2>
+    <p class="sub">Keys are saved only on this computer (in your home folder, under <code>.arb-scanner</code>, readable only by you) and are used only to talk directly to Kalshi, Polymarket US and Gemini. Robinhood, PredictIt and sportsbook bets are placed by hand in their own apps — Robinhood needs no linking here because the app only reads its public prices.</p>
+    <div class="grid2">
+      <div class="card" id="acct-kalshi"></div>
+      <div class="card" id="acct-poly"></div>
+      <div class="card" id="acct-gemini"></div>
+    </div>
+  </section>
+
+  <!-- ============ TRADES ============ -->
+  <section id="tab-trades" class="hidden">
+    <h2>Open positions — sell early?</h2>
+    <p class="sub" style="margin-top:-6px">The app prices selling every side of each position into the current bids (after fees) and compares it with holding to settlement. When selling now pays at least as much as holding, it says <b>Sell both now</b> and alerts your phone.</p>
+    <div id="positions"></div>
+    <h2>Trade history</h2>
+    <div id="trades"></div>
+  </section>
+
+  <!-- ============ SETTINGS ============ -->
+  <section id="tab-settings" class="hidden">
+    <h2>What counts as worth it</h2>
+    <div class="card">
+      <div class="grid2">
+        <div><label>Most to put into one trade ($, all legs)</label><input id="s_max_dollars" type="number" step="1" min="1"></div>
+        <div><label>Minimum expected profit per trade ($)</label><input id="s_min_profit" type="number" step="0.05"></div>
+        <div><label>Minimum expected yearly return (%)</label><input id="s_min_return" type="number" step="1"></div>
+        <div><label>Worst-case loss allowed for hedged bets (%) — 5 = "95% hedged", 0 = arbitrage only</label><input id="s_max_loss_pct" type="number" step="1" min="0" max="100"></div>
+        <div><label>Only bets that pay out within (days)</label><input id="s_max_days" type="number" step="1" min="1"></div>
+        <div><label>Rescan prices every (seconds)</label><input id="s_scan_seconds" type="number" step="5" min="15"></div>
+        <div><label>Match strictness (0.3 loose – 1.0 exact)</label><input id="s_min_similarity" type="number" step="0.05" min="0.3" max="1"></div>
+      </div>
+      <div class="actions" style="margin-top:14px"><button class="primary" onclick="saveSettings()">Save</button><span id="setMsg" class="okmsg"></span></div>
+    </div>
+
+    <h2>Venues you can use</h2>
+    <div class="card">
+      <p class="sub" style="margin-top:0">Only bets where <b>every</b> leg is on a venue checked here are shown. Unchecked venues are still used as a reference for the fair price.</p>
+      <div id="venueList"></div>
+      <label class="vrow" style="margin-top:6px"><input type="checkbox" id="rhGold" onchange="setGold(this.checked)"><div><b>I have Robinhood Gold</b><div class="sub">Gold halves Robinhood's commission (5% instead of 10% of p·(1−p), max 1¢ a contract). The ~1¢ exchange fee stays.</div></div></label>
+      <div id="rhStatus" class="sub"></div>
+    </div>
+
+    <h2>Sportsbooks &amp; other exchanges (The Odds API)</h2>
+    <div class="card">
+      <p class="sub" style="margin-top:0">One free key from <a href="https://the-odds-api.com" target="_blank" rel="noopener">the-odds-api.com</a> adds ~25 US sportsbooks (DraftKings, FanDuel, BetMGM…) plus the Novig and ProphetX exchanges.
+        The free plan gives 500 credits a month; each sport you pick costs 2 credits per refresh.</p>
+      <label>API key <span id="keyState" class="sub"></span></label>
+      <div class="actions"><input id="oddsKey" type="password" autocomplete="off" placeholder="paste key" style="flex:1"><button onclick="saveKey()">Save key</button></div>
+      <label>Refresh sportsbook odds every (hours)</label><input id="s_odds_refresh_hours" type="number" step="1" min="1" style="max-width:160px">
+      <div id="oddsStatus" class="sub" style="margin-top:10px"></div>
+      <div class="actions" style="margin-top:10px"><button onclick="loadSports()">Choose sports…</button></div>
+      <div id="sportsBox"></div>
+    </div>
+
+    <h2>Phone &amp; notifications</h2>
+    <div class="card" id="phoneCard"><div class="sub">Loading…</div></div>
+
+    <h2>Trading</h2>
+    <div class="card">
+      <div class="toggle">
+        <label class="switch"><input type="checkbox" id="liveToggle" onchange="toggleLive(this)"><span></span></label>
+        <div><b>Live trading</b><div class="sub">Off = the Trade button only paper-trades. On = it places real orders on Kalshi / Polymarket US after you confirm each one.</div></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ============ TRADE MODAL ============ -->
+<div class="modal-bg" id="modalBg" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <h3 id="mTitle">Place this trade</h3>
+    <div class="sub" id="mSub">Refreshing live prices…</div>
+    <div id="mBody"></div>
+    <div id="mResult"></div>
+    <div class="actions" style="margin-top:18px">
+      <button class="ghost" onclick="closeModal()">Close</button><span class="spacer"></span>
+      <button id="mGo" class="primary" disabled onclick="placeTrade()">…</button>
+    </div>
+  </div>
+</div>
+<!-- ============ ANALYSIS MODAL ============ -->
+<div class="modal-bg" id="aBg" onclick="if(event.target===this)closeAnalysis()">
+  <div class="modal wide">
+    <h3>Analysis</h3>
+    <div class="sub" id="aSub">Reading order books and rules…</div>
+    <div id="aBody"></div>
+    <div class="actions" style="margin-top:18px" id="aActions"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const TOKEN = "__TOKEN__", DEMO = __DEMO__;
+let STATE = null, CUR = null, AID = null, quoteTimer = null;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = x => (x < 0 ? "-$" : "$") + Math.abs(x).toFixed(2);
+const sgn = x => (x >= 0 ? "+" : "-") + "$" + Math.abs(x).toFixed(2);
+const cents = x => (x * 100).toFixed(1) + "¢";
+const px = x => x == null ? "—" : "$" + Number(x).toFixed(2);
+const pct = x => (x * 100).toFixed(0) + "%";
+const VNAME = {kalshi: "Kalshi", poly: "Polymarket US", gemini: "Gemini"};
+const legCls = v => v === "kalshi" ? "kalshi" : v === "poly" ? "poly" : v === "predictit" ? "predictit" : v === "gemini" ? "gemini" : v === "robinhood" ? "robinhood" : "book";
+const when = d => d == null ? "payout date unknown" : d < 1.5 ? "pays out within a day" : d < 14 ? `pays out in ~${Math.round(d)} days` : d < 60 ? `pays out in ~${Math.round(d / 7)} weeks` : `pays out in ~${Math.round(d / 30)} months`;
+const yr = y => y > 999 ? ">999%" : y.toFixed(1) + "%";
+
+const HOW = `ARBITRAGE (equal contracts on both sides)
+  One leg pays if it happens, the other if it doesn't, so exactly one pays.
+  Profit = payout − (YES price + NO price + fees). Kalshi fee = 7%·p·(1−p),
+  Polymarket US ≈ 5–7%·p·(1−p), PredictIt keeps 10% of winnings, sportsbooks
+  have their fee built into the odds. The app walks both order books level by
+  level and only counts contracts you could actually buy.
+
+HIGHLY HEDGED (uneven contracts)
+  Per $1 put in: y YES contracts at cost a, n NO contracts at cost b (a·y + b·n = 1).
+  If it happens you get pA·y, if not pB·n. Fair chance it happens = q
+  (median of every venue's price, with sportsbook vig removed).
+  Expected value = q·pA·y + (1−q)·pB·n − 1, with BOTH outcomes ≥ −L
+  (L = your worst-case loss, e.g. 5% = "95% hedged").
+  That's only possible when a/pA + b/pB ≤ 1/(1−L), and EV is positive only
+  when one venue is far from the fair price, so these are rare at 5%.
+
+SCORE = expected profit ÷ money in × 365 ÷ days until it pays out × confidence
+  confidence = 1 for arbitrage; for hedged/value bets it depends on how many
+  venues agree on the fair price (2 → 0.33, 3 → 0.67, 4+ → 1).
+
+CHANCE OF PROFIT = 100% for arbitrage; for hedged and value bets, the fair
+  probability of the outcome(s) where you come out ahead. Notifications use this.
+
+ORDER: arbitrage first, then highly hedged, then value bets; within each,
+  by your Sort choice. "Too good to be true" gaps (usually mismatched markets)
+  always go last and can't be traded.`;
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : {
+    method: "POST", headers: {"Content-Type": "application/json", "X-Token": TOKEN}, body: JSON.stringify(body)});
+  if (r.status === 401) { location.href = "/login"; return {ok: false, error: "Logged out"}; }
+  let d; try { d = await r.json(); } catch { d = {ok: false, error: "Server error " + r.status}; }
+  return d;
+}
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", 3500); }
+function ago(iso) { if (!iso) return "never"; const s = (Date.now() - new Date(iso)) / 1000; return s < 60 ? "just now" : s < 3600 ? Math.round(s / 60) + "m ago" : Math.round(s / 3600) + "h ago"; }
+
+// ---------------- tabs
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+function showTab(t) {
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
+  ["opps", "accounts", "trades", "settings"].forEach(x => $("tab-" + x).classList.toggle("hidden", x !== t));
+  if (t === "accounts") loadAccounts();
+  if (t === "settings") fillSettings();
+}
+
+// ---------------- filters (quick chips write straight to settings)
+async function setS(patch, msg) { await api("/api/settings", patch); if (msg) toast(msg); await refresh(); }
+function chips() {
+  const s = STATE.settings;
+  const days = [[1, "1 day"], [7, "1 week"], [31, "1 month"], [92, "3 months"], [400, "1 year"], [5000, "Any"]];
+  $("fDays").innerHTML = days.map(([d, l]) => `<span class="chip ${s.max_days === d ? "on" : ""}" onclick="setS({max_days:${d}})">${l}</span>`).join("");
+  const hedge = [[0, "Arbitrage only"], [5, "95%+"], [10, "90%+"], [25, "75%+"]];
+  $("fHedge").innerHTML = hedge.map(([l, t]) => `<span class="chip ${s.max_loss_pct === l ? "on" : ""}" onclick="setS({max_loss_pct:${l}})">${t}</span>`).join("");
+  const sorts = [["soonest", "Soonest payout"], ["score", "Best yearly return"], ["profit", "Most profit"]];
+  $("fSort").innerHTML = sorts.map(([k, t]) => `<span class="chip ${s.sort === k ? "on" : ""}" onclick="setS({sort:'${k}'})">${t}</span>`).join("");
+  $("fMisc").innerHTML = `<span class="chip ${s.hide_sports ? "on" : ""}" onclick="setS({hide_sports:${!s.hide_sports}})">Hide sports</span>
+    <span class="chip ${s.include_value ? "on" : ""}" onclick="setS({include_value:${!s.include_value}})">Show unhedged value bets</span>`;
+}
+
+// ---------------- state
+async function refresh() {
+  const d = await fetch("/api/state").then(r => { if (r.status === 401) location.href = "/login"; return r.json(); }).catch(() => null);
+  if (!d) { $("scanLine").textContent = "App stopped — restart it"; return; }
+  STATE = d; render();
+}
+function render() {
+  const d = STATE, sc = d.scan, s = d.settings, c = sc.counts || {};
+  const mp = $("modePill");
+  mp.className = "pill " + (d.demo ? "demo" : s.live_trading ? "live" : "paper");
+  mp.textContent = d.demo ? "DEMO · fake money" : s.live_trading ? "LIVE TRADING" : "Paper mode";
+  $("scanLine").textContent = sc.progress ? sc.progress : sc.status === "error" ? "Last scan failed" : !sc.last ? "Starting first scan…"
+    : `${(c.groups || 0).toLocaleString()} matched groups · Kalshi ${(c.kalshi || 0).toLocaleString()} · Polymarket ${(c.poly || 0).toLocaleString()} · PredictIt ${(c.predictit || 0).toLocaleString()}${c.gemini ? ` · Gemini ${c.gemini.toLocaleString()}` : ""}${c.robinhood ? ` · Robinhood ${c.robinhood.toLocaleString()}` : ""}${STATE.rh_err ? ` · <span style="color:var(--amber)" title="${esc(STATE.rh_err)}">⚠ Robinhood: see Settings</span>` : ""}${c.families ? ` · ${c.families} multi-outcome events` : ""}${c.sportsbook ? ` · sportsbook lines ${c.sportsbook.toLocaleString()}` : ""} · ${ago(sc.last)}`;
+  $("scanErr").classList.toggle("hidden", sc.status !== "error");
+  $("scanErr").textContent = "Scan problem: " + (sc.error || "") + " — it will retry automatically.";
+  $("connectBanner").classList.toggle("hidden", d.demo || (d.accounts.kalshi.connected && d.accounts.poly.connected));
+  $("howText").textContent = HOW;
+  chips();
+  const by = (...k) => d.opportunities.filter(o => k.includes(o.kind));
+  const arbs = by("arb", "multi-arb"), hed = by("hedged", "multi-hedged"), val = by("value");
+  $("oppCount").textContent = arbs.length + hed.length; $("oppCount").classList.toggle("hidden", !(arbs.length + hed.length));
+  $("tradeAlert").classList.toggle("hidden", !d.trades.some(t => t.status === "unhedged") && !Object.values(d.exits || {}).some(q => q.verdict === "sell"));
+  const empty = (txt) => `<div class="card empty">${txt}</div>`;
+  const first = !sc.last ? "Loading every market — the first scan takes a few minutes." : null;
+  $("sec-arb").innerHTML = arbs.length ? arbs.map(card).join("") : empty(first || `No arbitrage passes your filters right now${d.hidden ? ` (${d.hidden} found but filtered out — try a longer payout window or lower minimums)` : ""}. Real gaps are rare and close fast.`);
+  $("h-hedged").classList.toggle("hidden", s.max_loss_pct <= 0);
+  $("sec-hedged").classList.toggle("hidden", s.max_loss_pct <= 0);
+  $("sec-hedged").innerHTML = hed.length ? hed.map(card).join("") : empty(first || `Nothing ${100 - s.max_loss_pct}%+ hedged with positive expected value right now. At tight hedge levels the hedge leg's cost usually cancels the edge — try 90% or 75%.`);
+  $("wrap-value").classList.toggle("hidden", !s.include_value);
+  $("sec-value").innerHTML = val.length ? val.map(card).join("") : empty("No value bets right now.");
+  $("near").innerHTML = d.near.length ? `<div class="card">${d.near.map(nearRow).join("")}</div>` : empty("Nothing close right now.");
+  $("watch").innerHTML = d.watchlist.length ? `<div class="card">${d.watchlist.map(nearRow).join("")}</div>` : empty('Pairs you mark as "Same market" show up here.');
+  renderTrades();
+  desktopAlerts(d.alerts || []);
+}
+let seenAlert = null;
+function desktopAlerts(alerts) {
+  if (!alerts.length) return;
+  const newest = alerts[0].time;
+  if (seenAlert === null) { seenAlert = newest; return; }
+  if (!("Notification" in window) || Notification.permission !== "granted") { seenAlert = newest; return; }
+  alerts.filter(a => a.time > seenAlert).reverse().forEach(a => { try { new Notification(a.title, {body: a.body, icon: "/static/icon.svg"}); } catch (e) {} });
+  seenAlert = newest;
+}
+
+// "Open" link on each bet, with whether the app has double-checked it lands on that market.
+function linkHTML(l, short) {
+  const k = l.link || {};
+  const name = esc(l.venue_name);
+  if (!l.url) return k.note ? `<div class="sub">${esc(k.note)}</div>` : "";
+  const a = (txt) => `<a href="${esc(l.url)}" target="_blank" rel="noopener" title="${esc(k.note || "")}">${txt}</a>`;
+  if (k.status === "ok") return `${a(`Open on ${name} ↗`)} <span class="lk ok" title="${esc(k.note || "")}">✓ link checked</span>`;
+  if (k.status === "checking") return `${a(`Open on ${name} ↗`)} <span class="lk">checking link…</span>`;
+  if (k.status === "fallback") return `${a(`Open ${name} ↗`)} <span class="lk warn">⚠ not the exact page</span>${short ? "" : `<div class="sub">${esc(k.note || "")}</div>`}`;
+  return a(`Open on ${name} ↗`);
+}
+function legHTML(l) {
+  const means = l.label && l.label.toLowerCase() !== "yes" ? (l.side === "yes" ? `if <b>${esc(l.label)}</b> happens` : `if <b>${esc(l.label)}</b> doesn't happen`) : (l.side === "yes" ? "if it happens" : "if it doesn't happen");
+  const hand = ["kalshi", "poly", "gemini"].includes(l.venue) ? "" : `<div class="byhand">✋ Place by hand${l.venue === "robinhood" ? " in the Robinhood app" : ""}</div>`;
+  return `<div class="leg ${legCls(l.venue)}"><div class="venue">${esc(l.venue_name)}${l.exchange ? ` <span class="sub">· ${esc(l.exchange)}</span>` : ""}</div><div class="q">${esc(l.text)}</div>
+    <div class="buy">Buy ${l.count} ${l.side.toUpperCase()} at ${px(l.avg)}${l.venue === "robinhood" ? " or less" : ""}</div><div class="sub">→ pays ${means}</div>${hand}
+    ${linkHTML(l)}</div>`;
+}
+function card(o) {
+  const oc = o.outcomes, pos = x => x >= 0 ? "pos" : "neg";
+  const isMulti = o.kind.startsWith("multi"), locked = o.kind === "arb" || o.kind === "multi-arb";
+  const head = locked
+    ? `<div class="edge">${sgn(o.profit)} <small>locked in</small></div>`
+    : `<div class="edge" style="color:var(--blue)">${sgn(o.ev)} <small>expected</small></div>`;
+  const label = {arb: "Arbitrage", hedged: Math.round(o.hedge_pct * 100) + "% hedged", value: "Value bet",
+    "multi-arb": `Multi-bet arbitrage · ${o.legs.length} bets`, "multi-hedged": `${Math.round(o.hedge_pct * 100)}% hedged · ${o.legs.length} bets`}[o.kind];
+  let tag, btns = [];
+  if (isMulti) {
+    const ok = !o.unconfirmed.length;
+    tag = ok ? `<span class="tag ok">✓ Confirmed matches</span>` : `<span class="tag rev">Needs your review</span>`;
+    btns.push(o.auto ? `<button class="primary" ${ok && !o.suspicious ? "" : "disabled"} onclick="openTrade('${esc(o.id)}')">Trade</button>`
+                     : `<button class="primary" onclick="openTrade('${esc(o.id)}')">How to place it</button>`);
+    btns.push(`<button onclick="openAnalysis('${esc(o.id)}')">Analyze</button>`);
+    if (!ok) btns.push(`<span class="spacer"></span><span class="sub">${o.unconfirmed.length} matched pair(s) to check</span><button class="primary" onclick='markMany(${JSON.stringify(o.unconfirmed)})'>✓ All the same outcomes</button>`);
+  } else {
+    tag = o.status === "confirmed" ? `<span class="tag ok">✓ Confirmed match</span>`
+      : o.status === "same-event" ? `<span class="tag info">Same game, different books</span>`
+      : o.status === "review" ? `<span class="tag rev">Needs your review${o.similarity ? " · " + Math.round(o.similarity * 100) + "% similar" : ""}</span>` : "";
+    const canTrade = o.auto && (o.status === "confirmed" || !o.pair) && !o.suspicious;
+    if (o.auto && (o.status === "confirmed" || !o.pair)) btns.push(`<button class="primary" ${canTrade ? "" : "disabled"} onclick="openTrade('${esc(o.id)}')">Trade</button>`);
+    if (!o.auto) btns.push(`<button class="primary" onclick="openTrade('${esc(o.id)}')">How to place it</button>`);
+    btns.push(`<button onclick="openAnalysis('${esc(o.id)}')">Analyze</button>`);
+    if (o.pair && o.status === "review") btns.push(`<span class="spacer"></span><button onclick="mark('${esc(o.pair)}','reject')">✗ Not a match</button><button class="primary" onclick="mark('${esc(o.pair)}','confirm')">✓ Same market</button>`);
+    if (o.status === "confirmed") btns.push(`<button class="ghost" onclick="mark('${esc(o.pair)}','reset')">Unconfirm</button>`);
+  }
+  return `<div class="card">
+    <div class="opp-top"><span class="kind ${o.kind.replace("multi-", "")}">${label}</span>
+      ${head}<span class="pay">${when(o.days)}</span><span class="spacer"></span>${tag}</div>
+    ${isMulti ? `<div class="sub" style="margin-top:4px"><b>${esc(o.event)}</b></div>` : ""}
+    <div class="oc">
+      <span>Money in <b>${money(o.money_in)}</b></span>
+      ${isMulti ? "" : `<span>If it happens <b class="${pos(oc.happens)}">${sgn(oc.happens)}</b></span>
+      <span>If not <b class="${pos(oc.doesnt)}">${sgn(oc.doesnt)}</b></span>`}
+      ${o.chance != null ? `<span>Chance of profit <b class="chance ${o.chance >= .9 ? "hi" : o.chance >= .7 ? "mid" : "lo"}">${Math.round(o.chance * 100)}%</b></span>` : ""}
+      <span>Score <b>${yr(o.score)}</b>/yr</span>
+      ${!isMulti && o.kind !== "arb" && o.fair != null ? `<span>Fair chance <b>${pct(o.fair)}</b> (${o.sources.length} venues)</span>` : ""}
+      ${o.kind === "arb" && !o.depth_known ? `<span class="sub">size not confirmed on ${o.legs.filter(l => !["kalshi","poly","gemini"].includes(l.venue)).map(l => esc(l.venue_name)).join(", ") || "one side"}</span>` : ""}
+    </div>
+    ${isMulti ? `<div class="states">${o.states.map(s => `<span>If <b>${esc(s.label)}</b> wins <b class="${pos(s.profit)}">${sgn(s.profit)}</b> <span class="sub">(${Math.round(s.prob * 100)}%)</span></span>`).join("")}</div>` : ""}
+    ${o.suspicious ? `<div class="banner err" style="margin:12px 0 0">⚠ Too good to be true — this almost always means the markets aren't the same bet. Check that YES means the same thing on each site. Trading is blocked.</div>` : ""}
+    ${!o.suspicious && tooGood(o) ? `<div class="banner warn" style="margin:12px 0 0">⚠ A locked-in profit this big from markets you haven't confirmed is usually a wording mismatch, not free money. Open <b>Check the math</b> below and verify each bet pays where the table says.</div>` : ""}
+    <div class="legs3">${o.legs.map(legHTML).join("")}</div>
+    ${explain(o)}
+    <div class="actions">${btns.join("")}</div></div>`;
+}
+// ---------------- plain-English "check the math" for every bet
+const KIND_HELP = {
+  arb: "Arbitrage: one bet pays if it happens, the other pays if it doesn't, so exactly one of them pays — and what it pays is more than both cost together.",
+  hedged: "Highly hedged: like arbitrage, but with uneven amounts tilted toward the side that looks underpriced. One outcome makes money; the other loses at most your hedge limit.",
+  value: "Value bet: a single bet priced below what the other sites say it's worth. Not hedged — you can lose everything you put in.",
+  "multi-arb": "Multi-bet arbitrage: the event can end several ways (the rows below). The app buys several bets so that every row pays back more than the total cost.",
+  "multi-hedged": "Multi-bet hedge: several bets across the event's possible results, arranged so the worst row loses at most your hedge limit and the expected result is a profit.",
+};
+const shortTxt = (t, n = 46) => { t = String(t || ""); return t.length > n ? t.slice(0, n - 1) + "…" : t; };
+function legPays(l, isMulti) {
+  if (isMulti) return new Set(l.pays_in || []);
+  return new Set([l.side === "yes" ? "happens" : "doesnt"]);
+}
+function explain(o) {
+  const isMulti = o.kind.startsWith("multi");
+  const rows = isMulti ? o.states.map(s => ({key: s.label, name: `If <b>${esc(s.label)}</b>`, prob: s.prob, profit: s.profit}))
+    : [{key: "happens", name: "If it <b>happens</b>", profit: o.outcomes.happens}, {key: "doesnt", name: "If it <b>doesn't</b>", profit: o.outcomes.doesnt}];
+  const legs = o.legs.map((l, i) => {
+    const paysAmt = l.pays_amt ?? l.win ?? l.count;
+    return {...l, n: i + 1, paysSet: legPays(l, isMulti), paysAmt, assume: !!l.matched_to || (!isMulti && o.status === "review")};
+  });
+  const head = `<tr><th>Result</th>${legs.map(l => `<th class="${l.assume ? "assume" : ""}" title="${esc(l.text)}">Bet ${l.n}${l.assume ? " ⚠" : ""}<br><span class="sub">${esc(l.venue_name)} ${l.side.toUpperCase()}</span></th>`).join("")}<th>You get back</th><th>Profit</th></tr>`;
+  const body = rows.map(r => {
+    const back = r.profit + o.money_in;
+    return `<tr class="${r.profit < 0 ? "lose" : ""}"><td>${r.name}${r.prob != null ? ` <span class="sub">${Math.round(r.prob * 100)}%</span>` : ""}</td>${legs.map(l => l.paysSet.has(r.key) ? `<td class="paid">${money(l.paysAmt)}</td>` : `<td class="zero">—</td>`).join("")}<td>${money(back)}</td><td class="${r.profit >= 0 ? "pos" : "neg"}"><b>${sgn(r.profit)}</b></td></tr>`;
+  }).join("");
+  const legList = legs.map(l => {
+    const what = isMulti
+      ? (l.side === "yes" ? `pays only if <b>${esc(l.outcome)}</b>` : `pays in every row <b>except</b> ${esc(l.outcome)}`)
+      : (l.side === "yes" ? "pays if it happens" : "pays if it doesn't happen");
+    return `<li><b>Bet ${l.n}</b> · ${esc(l.venue_name)}: buy ${l.count} ${l.side.toUpperCase()} at ${px(l.avg)} on “${esc(shortTxt(l.text, 90))}” — ${what} (${money(l.paysAmt)}).</li>`;
+  }).join("");
+  const combo = isMulti && o.states.some(s => / \/ /.test(s.label));
+  const assumptions = [];
+  if (isMulti) {
+    legs.filter(l => l.matched_to).forEach(l => assumptions.push(
+      `Bet ${l.n} is ${esc(l.venue_name)}'s “${esc(shortTxt(l.text, 90))}”. The app is counting it as exactly the same as ${esc(l.matched_to.venue_name)}'s “<b>${esc(l.matched_to.label || l.matched_to.text)}</b>”. If it pays in more or fewer situations than that (a single result vs a combo, 1st half vs full game, a different deadline), the table is wrong and this can lose.`));
+  } else if (o.pair) {
+    const [a, b] = o.legs;
+    assumptions.push(`${esc(a.venue_name)}'s “${esc(shortTxt(a.text, 90))}” and ${esc(b.venue_name)}'s “${esc(shortTxt(b.text, 90))}” must be <b>exactly the same question</b>: same team or person, same part of the game, same deadline, same way of settling. If one is broader than the other, there's a result where <b>both</b> bets lose.`);
+  }
+  const confirmed = isMulti ? !o.unconfirmed.length : o.status === "confirmed";
+  const none = isMulti && o.states.some(s => s.label === "None of these");
+  return `<details class="explain"><summary>Check the math — what each bet does</summary>
+    <p>${KIND_HELP[o.kind] || ""}</p>
+    ${combo ? `<p>Each row here is a <b>combo</b>: both parts must happen. “Green Bay 1H / Carolina game” means Green Bay wins the 1st half <b>and</b> Carolina wins the game.</p>` : ""}
+    <ul>${legList}</ul>
+    <div class="tw"><table>${head}${body}</table></div>
+    ${none ? `<p class="sub">“None of these” covers any ending not listed (for example a tie, or the event being cancelled).</p>` : ""}
+    <p class="sub">Money in ${money(o.money_in)} (prices ${money(o.cost)} + fees ${money(o.fees ?? o.legs.reduce((a, l) => a + (l.fee || 0), 0))}). “You get back” is the total of the green cells in that row.</p>
+    ${assumptions.length ? `<p><b>${confirmed ? "What you confirmed" : "⚠ What you have to check before placing it"}</b></p><ul>${assumptions.map(a => `<li>${a}</li>`).join("")}</ul>
+      <p class="sub">How to check: open each bet, read its rules, and ask “in which results does this pay?” for every row of the table. If any answer differs from the green cells, it's not a match — tap ✗ Not a match.</p>` : ""}
+  </details>`;
+}
+function tooGood(o) {
+  const unconf = o.kind.startsWith("multi") ? o.unconfirmed.length : o.status === "review";
+  return unconf && (o.kind === "arb" || o.kind === "multi-arb") && (o.score > 300 || o.edge > 0.06);
+}
+
+async function markMany(pairs) {
+  if (!confirm(`Confirm all ${pairs.length} matched pair(s) in this bet are the SAME outcomes?\n\nOpen Analyze first and check each outcome means the same person/team/result on every site.`)) return;
+  const d = await api("/api/pair", {pairs, verdict: "confirm"});
+  toast(d.ok ? "Saved." : d.error); setTimeout(refresh, 900);
+}
+function nearRow(o) {
+  const t = o.top;
+  return `<div class="row"><div class="grow">
+    ${o.legs.map(l => `<div class="trunc"><b style="color:var(--${legCls(l.venue) === "book" ? "amber" : legCls(l.venue) === "predictit" ? "blue" : legCls(l.venue)})">${esc(l.venue_name)}</b> ${l.side.toUpperCase()} ${px(l.avg)} · ${esc(l.text)}</div>`).join("")}
+    <div class="sub">${o.kind === "arb" ? (o.thin ? `Best prices show ${cents(o.top_edge)}/contract, but nothing is fillable at a profit (orders are tiny)` : `${cents(o.top_edge)}/contract after fees`) : `${sgn(o.ev)} expected`} · ${when(o.days)}</div></div>
+    <button class="ghost" onclick="openAnalysis('${esc(o.id)}')">Analyze</button>
+    ${o.pair && o.status === "review" ? `<button class="ghost" title="Same market" onclick="mark('${esc(o.pair)}','confirm')">✓</button><button class="ghost" title="Not a match" onclick="mark('${esc(o.pair)}','reject')">✗</button>` : ""}
+    ${o.status === "confirmed" ? `<button class="ghost" onclick="mark('${esc(o.pair)}','reset')">Remove</button>` : ""}</div>`;
+}
+async function mark(pair, verdict) {
+  if (verdict === "confirm" && !confirm("Confirm these are the SAME bet?\n\nYES must mean the same outcome on both sites: same team/person, same event, same deadline, same source. If YES names a different team on each site, this is NOT a match.")) return;
+  const d = await api("/api/pair", {pair, verdict});
+  if (!d.ok) return toast(d.error);
+  toast(verdict === "confirm" ? "Saved as the same market." : verdict === "reject" ? "Hidden. It won't be suggested again." : "Removed.");
+  setTimeout(refresh, 800);
+}
+async function scanNow(e) {
+  const full = e && e.shiftKey;
+  await api("/api/scan_now", {full}); toast(full ? "Re-downloading every market…" : "Refreshing prices…"); setTimeout(refresh, 1500);
+}
+
+// ---------------- trade modal
+function findOpp(id) { return STATE.opportunities.concat(STATE.near, STATE.watchlist).find(o => o.id === id); }
+function openTrade(id) {
+  CUR = {id, contracts: null};
+  $("mResult").innerHTML = ""; $("mBody").innerHTML = ""; $("mSub").textContent = "Refreshing live prices…";
+  $("modalBg").classList.add("on"); requote();
+}
+function closeModal() { $("modalBg").classList.remove("on"); CUR = null; refresh(); }
+async function requote() {
+  if (!CUR) return;
+  $("mGo").disabled = true;
+  const d = await api("/api/quote", {id: CUR.id, contracts: CUR.contracts});
+  if (!CUR) return;
+  if (!d.ok) { $("mSub").textContent = d.error; $("mBody").innerHTML = ""; return; }
+  const q = CUR.quote = d.quote, live = STATE.settings.live_trading && !STATE.demo, oc = q.outcomes;
+  if (q.kind === "arb" && !q.contracts) { $("mSub").textContent = "Nothing can be filled at a profit right now. Tap Analyze for details."; return; }
+  if (CUR.contracts == null) CUR.contracts = q.contracts;
+  const legsSorted = [...q.legs].sort((a, b) => (a.venue !== "poly") - (b.venue !== "poly"));
+  $("mSub").textContent = q.kind === "arb" || q.kind === "multi-arb" ? "Prices just refreshed. One side pays whatever happens." : "Prices just refreshed. This is hedged, not risk-free.";
+  $("mBody").innerHTML = legsSorted.map((l, i) => `<div class="step ${l.venue === "kalshi" ? "k" : "p"}"><div class="num">${i + 1}</div><div>
+      <b>Buy ${l.count} ${l.side.toUpperCase()}</b> on ${esc(l.venue_name)} · avg ${px(l.avg)}, pay at most ${px(l.limit || l.avg)}
+      <div class="sub">${esc(l.text)} · ${linkHTML(l, true)}</div></div></div>`).join("")
+    + (q.kind === "arb" ? `<label>Contracts (each side)</label><input type="number" id="mN" min="1" value="${q.contracts}" oninput="CUR.contracts=Math.max(1,parseInt(this.value)||1);clearTimeout(quoteTimer);quoteTimer=setTimeout(requote,500)">` : "")
+    + `<div class="math">
+      <div><span>Money in (prices + fees)</span><span>${money(q.money_in)}</span></div>
+      ${q.states ? q.states.map(s => `<div><span>If ${esc(s.label)} wins</span><span style="color:${s.profit >= 0 ? "var(--green)" : "var(--red)"}">${sgn(s.profit)}</span></div>`).join("") : `<div><span>If it happens</span><span style="color:${oc.happens >= 0 ? "var(--green)" : "var(--red)"}">${sgn(oc.happens)}</span></div>
+      <div><span>If it doesn't</span><span style="color:${oc.doesnt >= 0 ? "var(--green)" : "var(--red)"}">${sgn(oc.doesnt)}</span></div>`}
+      <div class="total"><span>${q.kind === "arb" || q.kind === "multi-arb" ? "Locked-in profit" : "Expected profit"}</span><span>${sgn(q.ev)}</span></div>
+      <div><span class="sub">${when(q.days)}</span><span class="sub">${yr(q.score)} per year</span></div></div>`
+    + (!q.auto ? `<div class="banner warn" style="margin-top:14px">This app can't place orders on ${q.legs.filter(l => !["kalshi","poly","gemini"].includes(l.venue)).map(l => esc(l.venue_name)).join(" / ")}. Place each leg by hand on its site, cheapest-to-miss leg first, and check the price is still there.</div>` : "")
+    + (q.auto && live ? `<label class="check"><input type="checkbox" id="mAgree" onchange="$('mGo').disabled=!this.checked">
+      <span>I read both rulebooks and they settle on the same event, date and source.${q.kind !== "arb" ? " I understand this can lose up to " + money(-q.worst) + "." : ""}</span></label>` : "");
+  const go = $("mGo");
+  if (!q.auto) {
+    // Bets placed by hand: let the user record what they actually bought, so the app can watch for an early exit.
+    $("mBody").innerHTML += `<div class="card" style="margin-top:14px"><b>Placed it? Track it.</b>
+      <div class="sub">Enter what you actually bought on each site. The app will watch the prices and tell you if selling both sides early beats holding.</div>
+      ${q.legs.map((l, i) => `<div class="trackrow"><span>${esc(l.venue_name)} ${l.side.toUpperCase()}</span>
+        <label>contracts <input type="number" min="1" step="1" id="tn${i}" value="${l.count || ""}"></label>
+        <label>price $ <input type="number" min="0.01" max="0.99" step="0.01" id="tp${i}" value="${l.avg ?? ""}"></label></div>`).join("")}</div>`;
+    go.className = "primary"; go.textContent = "✓ I placed these — track it"; go.disabled = false; go.onclick = trackManual; return;
+  }
+  go.onclick = placeTrade;
+  const needConfirm = (q.pair && q.status !== "confirmed") || (q.unconfirmed && q.unconfirmed.length > 0);
+  go.className = live ? "danger" : "primary";
+  go.textContent = needConfirm ? "Confirm the pair first" : STATE.demo ? "Place demo trade" : live ? `Place real trade · ${money(q.money_in)}` : "Paper trade";
+  go.disabled = needConfirm || q.suspicious || live;
+}
+async function trackManual() {
+  const legs = CUR.quote.legs.map((l, i) => ({key: l.key, count: parseFloat($("tn" + i).value), price: parseFloat($("tp" + i).value)}));
+  const d = await api("/api/track", {id: CUR.id, legs});
+  if (!d.ok) { $("mResult").innerHTML = `<div class="err">${esc(d.error)}</div>`; return; }
+  $("mResult").innerHTML = `<div class="okmsg" style="margin-top:14px">✓ Tracking it. See the Trades tab → Open positions.</div>`;
+  $("mGo").textContent = "Done"; $("mGo").onclick = closeModal; refresh();
+}
+async function placeTrade() {
+  const live = STATE.settings.live_trading && !STATE.demo;
+  $("mGo").disabled = true; $("mGo").textContent = "Placing…";
+  const d = await api("/api/trade", {id: CUR.id, contracts: CUR.quote.kind === "arb" ? CUR.contracts : null, live});
+  if (!d.ok) { $("mResult").innerHTML = `<div class="err">${esc(d.error)}</div>`; $("mGo").textContent = "Try again"; $("mGo").disabled = false; return; }
+  const t = d.trade;
+  $("mResult").innerHTML = `<div class="${t.status === "filled" ? "okmsg" : "err"}" style="font-size:14px;margin-top:14px">
+    ${t.status === "filled" ? `✓ Done (${t.mode.toLowerCase()}): ${t.legs.map(l => `${l.filled} ${l.side.toUpperCase()} on ${esc(l.venue_name)}`).join(", ")}.` : ""}
+    ${t.notes.map(esc).join("<br>")}</div>`;
+  $("mGo").textContent = "Done"; refresh();
+}
+
+// ---------------- analysis
+function closeAnalysis() { $("aBg").classList.remove("on"); AID = null; refresh(); }
+async function openAnalysis(id) {
+  AID = id; $("aBody").innerHTML = ""; $("aActions").innerHTML = ""; $("aSub").textContent = "Reading order books and rules…";
+  $("aBg").classList.add("on");
+  const d = await api("/api/analyze", {id});
+  if (AID !== id) return;
+  if (!d.ok) { $("aSub").textContent = d.error; return; }
+  const a = d.analysis, o = a.opp;
+  const V = {good: ["Looks worth it", "Still read the rules before trading."], marginal: ["Marginal — small or has warnings", "Check the warnings below."], skip: ["Skip this one", "See the red items below."]}[a.verdict];
+  const icon = {ok: "✓", warn: "!", bad: "✗", info: "i"};
+  const ladder = (rows, title) => `<div><div class="sub" style="margin-bottom:4px">${title}</div><table><tr><th>Price</th><th>Available</th></tr>
+    ${rows.length ? rows.map(([p, q]) => `<tr><td>${px(p)}</td><td>${Number(q).toLocaleString(undefined, {maximumFractionDigits: 2})}</td></tr>`).join("") : `<tr><td colspan="2" class="sub">Order book not available</td></tr>`}</table></div>`;
+  $("aSub").innerHTML = o.legs.map(l => `<b>${esc(l.venue_name)}</b> ${l.side.toUpperCase()} · ${esc(l.text)}`).join("<br>");
+  $("aBody").innerHTML = `
+    <div class="verdict ${a.verdict}">${V[0]}<small>${V[1]}</small></div>
+    <h4>Checks</h4>
+    <div>${a.checks.map(c => `<div class="chk ${c.level}"><div class="ic">${icon[c.level]}</div><div><b>${esc(c.title)}</b><div class="sub">${esc(c.detail)}</div></div></div>`).join("")}</div>
+    ${a.curve.length ? `<h4>${o.kind === "arb" ? "Profit by trade size" : "Expected profit by amount"}</h4>
+    <table><tr><th>Size</th><th>Money in</th><th>${o.kind === "arb" ? "Profit" : "Expected"}</th>${o.kind === "hedged" ? "<th>Worst case</th>" : ""}</tr>
+      ${a.curve.map(c => `<tr><td>${esc(c.label)}</td><td>${money(c.money_in)}${c.within ? "" : ` <span class="sub">(over your limit)</span>`}</td>
+        <td style="color:${c.profit > 0 ? "var(--green)" : "var(--red)"}">${sgn(c.profit)}</td>${o.kind === "hedged" ? `<td style="color:var(--red)">${sgn(c.worst)}</td>` : ""}</tr>`).join("")}</table>` : ""}
+    <h4>Order books</h4>
+    <div class="ladders">${o.legs.map(l => ladder(a.ladders[l.key] || [], `${esc(l.venue_name)} — ${l.side.toUpperCase()} for sale`)).join("")}</div>
+    ${o.legs.map(l => `<h4>Rules — ${esc(l.venue_name)}</h4><div class="rules">${esc(a.rules[l.key] || "Not available")}</div>`).join("")}
+    <div class="sub" style="margin-top:8px">${o.legs.filter(l => l.url).map(l => linkHTML(l, true)).join(" · ")}</div>`;
+  const acts = [`<button class="ghost" onclick="closeAnalysis()">Close</button><span class="spacer"></span>`];
+  if (o.pair) acts.push(a.confirmed ? `<button class="ghost" onclick="mark('${esc(o.pair)}','reset');closeAnalysis()">Unconfirm</button>`
+    : `<button onclick="mark('${esc(o.pair)}','reject');closeAnalysis()">✗ Not a match</button><button onclick="mark('${esc(o.pair)}','confirm').then(()=>setTimeout(()=>openAnalysis('${esc(id)}'),900))">✓ Same market</button>`);
+  if ((a.confirmed || !o.pair) && a.verdict !== "skip") acts.push(`<button class="primary" onclick="closeAnalysis();openTrade('${esc(id)}')">${o.auto ? "Trade" : "How to place it"}</button>`);
+  $("aActions").innerHTML = acts.join("");
+}
+
+// ---------------- open positions: early exit
+function renderPositions() {
+  const ts = STATE.trades.filter(t => t.legs && ["filled", "unhedged"].includes(t.status) && !t.closed && t.legs.some(l => (l.filled || 0) > 0));
+  if (!ts.length) { $("positions").innerHTML = `<div class="card empty">No open positions. Trades you place here — and bets you place by hand and tap “I placed these — track it” — show up here.</div>`; return; }
+  $("positions").innerHTML = ts.map(t => {
+    const q = (STATE.exits || {})[t.id];
+    if (!q) return `<div class="card"><b>${esc(t.legs[0].text)}</b><div class="sub">Pricing this position…</div></div>`;
+    const v = {sell: ["ok", "Sell both now"], redeploy: ["info", "Can cash out early"], hold: ["rev", "Hold"], unknown: ["rev", "Can't price right now"]}[q.verdict] || ["info", q.verdict];
+    const manual = (q.manual || []).length > 0;
+    const canAuto = !manual || t.mode === "PAPER";
+    const rows = (q.legs || []).map(l => `<tr><td>${esc(l.venue_name)} ${l.side.toUpperCase()} <span class="sub">${esc(shortTxt(l.text, 60))}</span></td>
+      <td>${l.held}</td><td>${px(l.best_bid)}</td><td>${l.unsold > 0 ? `<span class="neg">only ${(l.held - l.unsold).toFixed(0)} sellable</span>` : money(l.proceeds)}</td><td>${money(l.fee)}</td></tr>`).join("");
+    const steps = manual ? `<div class="sub" style="margin-top:8px"><b>To sell by hand:</b> ${(q.legs || []).filter(l => !["kalshi","poly","gemini"].includes(l.venue)).map(l => `sell ${l.held} ${l.side.toUpperCase()} on ${esc(l.venue_name)} at ${px(l.worst_bid)} or more`).join("; ")} — do these first, then ${canAuto && (q.legs || []).some(l => ["kalshi","poly","gemini"].includes(l.venue)) ? "sell the rest here" : "sell the other side(s)"} right after, so you're never left holding one side.</div>` : "";
+    return `<div class="card">
+      <div class="opp-top"><span class="tag ${v[0]}">${v[1]}</span> <span class="tag info">${t.mode}</span>
+        <span class="spacer"></span><span class="sub">${q.days_left != null ? "settles in ~" + Math.round(q.days_left) + " days" : ""}</span></div>
+      <div style="margin:6px 0"><b>${esc(shortTxt(t.legs[0].text, 110))}</b></div>
+      <div class="oc"><span>Paid <b>${money(q.C ?? t.money_in)}</b></span>
+        <span>Sell now <b class="${(q.exit_profit ?? 0) >= 0 ? "pos" : "neg"}">${money(q.E ?? 0)} (${sgn(q.exit_profit ?? 0)})</b></span>
+        <span>Hold ${["arb", "multi-arb"].includes(t.kind) ? "(locked)" : "(expected)"} <b>${money(q.hold_value ?? q.H ?? 0)} (${sgn((q.hold_value ?? q.H ?? 0) - (q.C ?? 0))})</b></span>
+        ${q.hold_yearly != null && q.E > q.C ? `<span>Holding earns <b>${q.hold_yearly.toFixed(0)}%/yr</b> from here</span>` : ""}</div>
+      <div class="sub" style="margin-top:6px">${esc(q.reason || "")}</div>
+      ${rows ? `<div class="tw" style="margin-top:8px"><table class="ptab"><tr><th>Side</th><th>Held</th><th>Best bid</th><th>Sell for</th><th>Fee</th></tr>${rows}</table></div>` : ""}
+      ${steps}
+      <div class="actions">
+        ${canAuto ? `<button class="${q.verdict === "sell" ? "primary" : "ghost"}" onclick="sellBoth('${t.id}', ${q.verdict === "sell"})">Sell ${(q.legs || []).length > 2 ? "all sides" : "both sides"} now</button>` : ""}
+        ${t.mode === "MANUAL" || manual ? `<button class="ghost" onclick="markSold('${t.id}')">I sold it</button>` : ""}
+      </div></div>`;
+  }).join("");
+}
+async function sellBoth(id, good) {
+  const t = STATE.trades.find(x => x.id === id), q = (STATE.exits || {})[id] || {};
+  const live = STATE.settings.live_trading && !STATE.demo && t.mode !== "PAPER";
+  const msg = (good ? "" : "Selling now is NOT better than holding (" + (q.reason || "") + ").\n\n")
+    + `Sell every side of this position into the current bids${live ? " with REAL orders" : t.mode === "PAPER" ? " (paper)" : ""}?\n`
+    + `About ${money(q.E || 0)} back (${sgn(q.exit_profit || 0)}). Each order only fills at the shown bid or better; if the first side can't sell, nothing is sold.`;
+  if (!confirm(msg)) return;
+  const d = await api("/api/sell", {id, live});
+  toast(d.ok ? (d.trade.status === "closed" ? "Sold. Position closed." : "Partly sold — check the notes.") : d.error);
+  refresh();
+}
+async function markSold(id) {
+  if (!confirm("Mark this position as fully sold (you sold every side yourself)?")) return;
+  const d = await api("/api/mark_sold", {id}); toast(d.ok ? "Marked as sold." : d.error); refresh();
+}
+
+// ---------------- trades
+function renderTrades() {
+  renderPositions();
+  const ts = STATE.trades;
+  $("trades").innerHTML = ts.length ? `<div class="card">${ts.map(t => {
+    const tag = {filled: ["ok", "Open"], unhedged: ["bad", "NOT HEDGED"], no_fill: ["info", "No fill"], pending: ["rev", "Pending"], closed: ["info", "Closed"]}[t.status] || ["info", t.status];
+    const legs = t.legs ? t.legs.map(l => `${esc(l.venue_name)} ${l.side.toUpperCase()} ${l.sold ? `${l.sold} sold` + (l.filled > 0 ? `, ${l.filled} held` : "") : `${l.filled ?? 0}/${l.target ?? l.planned}`} @ ≤${px(l.limit)}`).join(" · ")
+      : `Poly ${(t.poly_side || "").toUpperCase()} ${t.poly_filled ?? 0} · Kalshi ${(t.kalshi_side || "").toUpperCase()} ${t.kalshi_filled ?? 0}`;
+    const title = t.legs ? t.legs[0].text : t.kalshi_q;
+    return `<div class="row"><div class="grow">
+      <div class="trunc"><span class="tag ${tag[0]}">${tag[1]}</span> <span class="tag info">${t.mode}</span> ${t.kind ? `<span class="kind ${t.kind}">${t.kind}</span>` : ""} ${esc(title)}</div>
+      <div class="sub">${new Date(t.time).toLocaleString()} · ${legs} · expected ${money(t.expected ?? t.expected_profit ?? 0)}</div>
+      ${t.notes.length ? `<div class="sub">${t.notes.map(esc).join(" ")}</div>` : ""}</div>
+      ${t.status === "unhedged" ? `<button class="danger" onclick="retryHedge('${t.id}')">Retry hedge</button>` : ""}</div>`;
+  }).join("")}</div>` : `<div class="card empty">No trades yet.</div>`;
+}
+async function retryHedge(id) {
+  if (!confirm("Buy the missing contracts at the current best price, even if it's no longer profitable?")) return;
+  const d = await api("/api/retry_hedge", {id}); toast(d.ok ? "Hedge attempted — check the result." : d.error); refresh();
+}
+
+// ---------------- accounts
+const HELP = {
+  kalshi: `<ol class="steps"><li>Log in at <a href="https://kalshi.com/account/profile" target="_blank" rel="noopener">kalshi.com</a> → <b>Account & security</b> → <b>API Keys</b> → <b>Create key</b>.</li>
+    <li>Copy the <b>Key ID</b>. Kalshi downloads a private key file.</li><li>Open it in a text editor and paste everything, including the BEGIN/END lines.</li></ol>`,
+  poly: `<ol class="steps"><li>Log in at <a href="https://polymarket.us/developer" target="_blank" rel="noopener">polymarket.us/developer</a>.</li>
+    <li>Create an API key. Copy the <b>Key ID</b> and <b>Secret Key</b> (shown only once).</li></ol>`,
+  gemini: `<ol class="steps"><li>Log in at <a href="https://exchange.gemini.com/settings/api" target="_blank" rel="noopener">gemini.com → Settings → API</a> and create an API key.</li>
+    <li>Give it the <b>Trading</b> (place orders) permission, plus permission to read balances.</li>
+    <li>Copy the <b>API key</b> and <b>API secret</b> (the secret is shown only once).</li>
+    <li>Once, on gemini.com, open Predictions and accept its terms, and add USD.</li></ol>`,
+};
+async function loadAccounts() {
+  ["kalshi", "poly", "gemini"].forEach(v => $("acct-" + v).innerHTML = `<div class="venue" style="color:${v === "gemini" ? "#22d3ee" : "var(--" + v + ")"}">${VNAME[v]}</div><div class="sub" style="margin-top:8px">Loading…</div>`);
+  const d = await fetch("/api/accounts").then(r => r.json());
+  ["kalshi", "poly", "gemini"].forEach(v => {
+    const a = d[v], el = $("acct-" + v);
+    if (!a.connected) {
+      el.innerHTML = `<div class="venue" style="color:${v === "gemini" ? "#22d3ee" : "var(--" + v + ")"}">${VNAME[v]}</div><div style="margin-top:6px"><span class="tag rev">Not connected</span></div>${HELP[v]}
+        <label>${v === "gemini" ? "API key" : "Key ID"}</label><input id="${v}_key" autocomplete="off" spellcheck="false">
+        <label>${v === "kalshi" ? "Private key" : v === "gemini" ? "API secret" : "Secret Key"}</label>
+        ${v === "kalshi" ? `<textarea id="${v}_secret" spellcheck="false" placeholder="-----BEGIN PRIVATE KEY-----"></textarea>` : `<input id="${v}_secret" type="password" autocomplete="off" spellcheck="false">`}
+        <div class="actions" style="margin-top:12px"><button class="primary" onclick="connectAcct('${v}')">Connect</button></div>
+        <div id="${v}_msg" class="err">${esc(a.error || "")}</div>`;
+      return;
+    }
+    el.innerHTML = `<div class="venue" style="color:${v === "gemini" ? "#22d3ee" : "var(--" + v + ")"}">${VNAME[v]}</div><div style="margin-top:6px"><span class="tag ok">✓ Connected</span></div>
+      ${a.error ? `<div class="err">${esc(a.error)}</div>` : `<div class="sub" style="margin-top:12px">Available cash</div><div class="bal">${money(a.balance)}</div>
+      <div class="sub" style="margin-top:12px">Open positions</div>
+      ${a.positions.length ? `<table><tr><th>Market</th><th>Side</th><th>Qty</th></tr>${a.positions.map(p => `<tr><td>${p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.market)}</a>` : esc(p.market)}</td><td>${p.side}</td><td>${p.contracts}</td></tr>`).join("")}</table>` : `<div class="sub">None</div>`}`}
+      <div class="actions" style="margin-top:14px">${DEMO ? `<span class="sub">Demo account (fake money)</span>` : `<button class="ghost" onclick="disconnect('${v}')">Disconnect</button>`}</div>`;
+  });
+}
+async function connectAcct(v) {
+  const body = v === "kalshi" ? {key_id: $(v + "_key").value, private_key: $(v + "_secret").value} : {key_id: $(v + "_key").value, secret_key: $(v + "_secret").value};
+  $(v + "_msg").className = "sub"; $(v + "_msg").textContent = "Checking…";
+  const d = await api("/api/connect/" + v, body);
+  if (!d.ok) { $(v + "_msg").className = "err"; $(v + "_msg").textContent = d.error; return; }
+  toast(VNAME[v] + " connected · " + money(d.balance) + " available"); loadAccounts(); refresh();
+}
+async function disconnect(v) {
+  if (!confirm("Disconnect " + VNAME[v] + "? Your saved key will be deleted from this computer.")) return;
+  await api("/api/disconnect/" + v, {}); loadAccounts(); refresh();
+}
+
+// ---------------- settings
+const VENUES = [["kalshi", "Kalshi", "Trades from this app. Sports markets are blocked in Massachusetts."],
+  ["poly", "Polymarket US", "Trades from this app. Check it's available in your state."],
+  ["gemini", "Gemini Predictions", "Its own exchange (not Kalshi's prices), 18+. Trades from this app once you link an API key in Accounts. Fee 7%·p·(1−p), like Kalshi."],
+  ["robinhood", "Robinhood", "Prices only — place these bets by hand in the Robinhood app. Uses Robinhood's own exchanges (Rothera, ForecastEx, Crypto.com); its Kalshi-routed contracts are skipped since Kalshi direct is cheaper. Fee: 10%·p·(1−p) commission (max 1¢) + ~1¢ exchange fee per contract."],
+  ["predictit", "PredictIt", "Mostly elections. Place trades by hand. Keeps 10% of profits + 5% of withdrawals; $3,500 per contract."],
+  ["sportsbooks", "Sportsbooks (DraftKings, FanDuel, BetMGM…)", "Needs The Odds API key. Place by hand. Massachusetts sportsbooks are 21+."],
+  ["novig", "Novig", "Sports exchange. Needs The Odds API key. 21+."],
+  ["prophetx", "ProphetX", "Sports exchange. Needs The Odds API key."]];
+const NUM = ["max_dollars", "min_profit", "min_return", "max_loss_pct", "max_days", "scan_seconds", "min_similarity", "odds_refresh_hours"];
+function fillSettings() {
+  const s = STATE?.settings; if (!s) return;
+  NUM.forEach(k => { if ($("s_" + k)) $("s_" + k).value = s[k]; });
+  $("liveToggle").checked = s.live_trading; $("liveToggle").disabled = STATE.demo || !STATE.local;
+  $("venueList").innerHTML = VENUES.map(([k, n, d]) => `<label class="vrow"><input type="checkbox" ${s.venues[k] ? "checked" : ""} onchange="setVenue('${k}',this.checked)"><div><b>${n}</b><div class="sub">${d}</div></div></label>`).join("");
+  $("rhGold").checked = !!s.robinhood_gold;
+  $("rhStatus").innerHTML = STATE.rh_err ? `<span class="err">Robinhood: ${esc(STATE.rh_err)}</span>` : "";
+  $("keyState").textContent = s.odds_api_key_set ? "(saved)" : "(not set)";
+  loadPhone();
+  const od = STATE.odds;
+  $("oddsStatus").innerHTML = !s.odds_api_key_set ? "No key yet." : od.error ? `<span class="err">${esc(od.error)}</span>`
+    : `${s.odds_sports.length} sport(s) selected · ${od.lines.toLocaleString()} lines loaded${od.last ? " " + ago(new Date(od.last * 1000).toISOString()) : ""}${od.remaining != null ? ` · <b>${od.remaining}</b> credits left this month` : ""}`;
+}
+async function setGold(on) { await setS({robinhood_gold: on}, on ? "Using Robinhood Gold fees" : "Using standard Robinhood fees"); fillSettings(); }
+async function setVenue(k, on) { await setS({venues: {[k]: on}}, (on ? "Using " : "Not using ") + VENUES.find(v => v[0] === k)[1]); fillSettings(); }
+async function saveSettings() {
+  const b = {}; NUM.forEach(k => { if ($("s_" + k)) b[k] = parseFloat($("s_" + k).value); });
+  const d = await api("/api/settings", b);
+  $("setMsg").textContent = d.ok ? "Saved" : d.error; setTimeout(() => $("setMsg").textContent = "", 2500);
+  refresh().then(fillSettings);
+}
+async function saveKey() {
+  await api("/api/settings", {odds_api_key: $("oddsKey").value}); $("oddsKey").value = "";
+  toast("Key saved. Now choose sports."); await refresh(); fillSettings(); loadSports();
+}
+async function loadSports() {
+  $("sportsBox").innerHTML = `<div class="sub" style="margin-top:8px">Loading sports (free)…</div>`;
+  const d = await fetch("/api/odds_sports").then(r => r.json());
+  if (!d.ok) { $("sportsBox").innerHTML = `<div class="err">${esc(d.error)}</div>`; return; }
+  const sel = new Set(d.selected);
+  $("sportsBox").innerHTML = `<div class="sports">${d.sports.map(s => `<label><input type="checkbox" value="${esc(s.key)}" ${sel.has(s.key) ? "checked" : ""}>${esc(s.title)}${s.outrights ? " (futures)" : ""}</label>`).join("")}</div>
+    <div class="actions" style="margin-top:10px"><button class="primary" onclick="saveSports()">Use these sports</button><span id="spMsg" class="sub"></span></div>`;
+  const upd = () => { const n = document.querySelectorAll("#sportsBox input:checked").length; const h = parseFloat($("s_odds_refresh_hours").value) || 12;
+    $("spMsg").textContent = `${n} selected ≈ ${Math.round(n * 2 * 24 * 30 / h)} credits/month at one refresh every ${h}h`; };
+  document.querySelectorAll("#sportsBox input").forEach(i => i.onchange = upd); upd();
+}
+async function saveSports() {
+  const odds_sports = [...document.querySelectorAll("#sportsBox input:checked")].map(i => i.value);
+  await api("/api/settings", {odds_sports, odds_refresh_hours: parseFloat($("s_odds_refresh_hours").value) || 12});
+  toast("Saved — loading sportsbook odds and re-matching."); refresh().then(fillSettings);
+}
+async function loadPhone() {
+  const d = await fetch("/api/phone").then(r => r.json()).catch(() => null);
+  if (!d || !d.ok) return;
+  const s = STATE.settings, el = $("phoneCard");
+  clearTimeout(phoneTimer);
+  if (s.phone_access && d.local && d.link_status !== "on" && !$("tab-settings").classList.contains("hidden")) phoneTimer = setTimeout(loadPhone, 2500);
+  const alerts = (d.alerts || []).slice(0, 5).map(a => `<div class="row"><div class="grow"><div class="trunc"><b>${esc(a.title)}</b></div>
+    <div class="sub">${new Date(a.time).toLocaleString()}${a.error ? ` · <span style="color:var(--red)">${esc(a.error)}</span>` : ""}</div></div></div>`).join("");
+  const notifBlock = `
+    <div class="toggle"><label class="switch"><input type="checkbox" ${s.notify_enabled ? "checked" : ""} onchange="setNotify(this.checked)"><span></span></label>
+      <div><b>Push notifications</b><div class="sub">Get an alert on your phone when a new bet shows up that passes your filters and has a high chance of profit.</div></div></div>
+    <div class="grid2" style="margin-top:6px">
+      <div><label>Only alert when chance of profit is at least (%)</label><input id="s_notify_min_chance" type="number" min="0" max="100" step="5" value="${s.notify_min_chance}"></div>
+      <div><label>…and expected profit is at least ($)</label><input id="s_notify_min_profit" type="number" min="0" step="0.25" value="${s.notify_min_profit}"></div>
+    </div>
+    <div class="actions" style="margin-top:10px"><button onclick="saveNotify()">Save</button><button onclick="testNotify()">Send a test</button><span id="nMsg" class="sub"></span></div>`;
+  if (!d.local) {
+    el.innerHTML = notifBlock + `<p class="sub" style="margin-top:12px">To change phone access or see the PIN, use the laptop.</p>`;
+    return;
+  }
+  const st = d.link_status;
+  const phoneBlock = !s.phone_access ? `
+    <div class="toggle"><label class="switch"><input type="checkbox" onchange="setPhone(this.checked)"><span></span></label>
+      <div><b>Open on my phone</b><div class="sub">Makes a private link your phone can open from anywhere (Wi-Fi or cellular). Scan once and you're logged in for 30 days.</div></div></div>`
+  : st !== "on" ? `
+    <div class="toggle"><label class="switch"><input type="checkbox" checked onchange="setPhone(this.checked)"><span></span></label>
+      <div><b>Open on my phone</b><div class="sub">${st === "downloading" ? "Setting up the secure link (one-time download from Cloudflare)…" : st === "error" ? `<span style="color:var(--red)">${esc(d.link_error || "Problem starting the link")}</span> — retrying…` : "Starting the secure link…"}</div></div></div>`
+  : `
+    <div class="toggle"><label class="switch"><input type="checkbox" checked onchange="setPhone(this.checked)"><span></span></label>
+      <div><b>Open on my phone</b><div class="sub">On. Works anywhere while this laptop is on, awake, and the app is running.</div></div></div>
+    <div class="phonegrid" style="margin-top:14px">
+      <div class="qr">${d.qr || '<span class="sub" style="color:#333">QR unavailable</span>'}</div>
+      <div><div class="sub">1. Point your phone camera at the code and open the link — you're logged in automatically.</div>
+        <div class="sub" style="margin-top:8px">2. Share → <b>Add to Home Screen</b> so it opens like an app.</div>
+        <div class="sub" style="margin-top:10px">The link changes when the app restarts.${s.notify_enabled ? " Your phone gets a notification with the new one." : " Turn on notifications below to get the new one automatically."}</div>
+        <div class="sub" style="margin-top:10px">No camera handy? Open <span class="urlbox" style="display:inline-block;padding:2px 6px">${esc(d.url || "")}</span> and enter PIN <b>${esc(d.pin || "")}</b>.</div>
+        <div class="actions" style="margin-top:10px"><button class="ghost" onclick="resetPin()">Log out all phones</button></div></div>
+    </div>`;
+  const ntfyBlock = s.notify_enabled && d.topic ? `
+    <div class="phonegrid" style="margin-top:14px">
+      <div class="qr">${d.topic_qr || ""}</div>
+      <div><div class="sub">1. Install the free <b>ntfy</b> app (App Store / Google Play).</div>
+        <div class="sub">2. Tap <b>+</b> and subscribe to this topic (or scan the code):</div>
+        <div class="urlbox">${esc(d.topic)}</div>
+        <div class="sub" style="margin-top:6px">Keep the topic private — anyone who knows it can read your alerts.</div>
+        <div class="actions" style="margin-top:8px"><button class="ghost" onclick="newTopic()">New topic</button></div></div>
+    </div>` : "";
+  el.innerHTML = phoneBlock + "<hr style='border:none;border-top:1px solid var(--line);margin:18px 0'>" + notifBlock + ntfyBlock +
+    (alerts ? `<h4>Recent alerts</h4><div>${alerts}</div>` : "") +
+    `<div class="actions" style="margin-top:12px"><button class="ghost" onclick="askDesktop()">Also pop up on this laptop</button><span class="sub">${"Notification" in window ? "(" + Notification.permission + ")" : ""}</span></div>`;
+}
+let phoneTimer = null;
+async function setPhone(on) {
+  if (on && !confirm("Make a private link so your phone can open this app?\n\nIt goes through Cloudflare's free secure tunnel. Only someone who scans your QR code or knows your PIN can log in.")) { loadPhone(); return; }
+  await api("/api/settings", {phone_access: on}); await refresh(); loadPhone();
+  toast(on ? "Starting the secure link…" : "Phone link turned off.");
+}
+async function setNotify(on) { await api("/api/settings", {notify_enabled: on}); await refresh(); loadPhone(); }
+async function saveNotify() {
+  await api("/api/settings", {notify_min_chance: parseFloat($("s_notify_min_chance").value), notify_min_profit: parseFloat($("s_notify_min_profit").value)});
+  $("nMsg").textContent = "Saved"; setTimeout(() => $("nMsg").textContent = "", 2000); refresh();
+}
+async function testNotify() { const d = await api("/api/notify_test", {}); toast(d.ok ? "Test sent — check your phone." : d.error); refresh().then(loadPhone); }
+async function resetPin() { if (!confirm("Log out every phone and make a new PIN?")) return; await api("/api/phone/reset_pin", {}); loadPhone(); }
+async function newTopic() { if (!confirm("Make a new topic? You'll need to re-subscribe in the ntfy app.")) return; await api("/api/phone/new_topic", {}); loadPhone(); }
+async function askDesktop() { if (!("Notification" in window)) return toast("This browser doesn't support pop-ups."); const p = await Notification.requestPermission(); toast("Laptop pop-ups: " + p); loadPhone(); }
+async function toggleLive(el) {
+  if (el.checked && !confirm("Turn on live trading?\n\nThe Trade button will place REAL orders (you still confirm each one). Max per trade: $" + STATE.settings.max_dollars + ".")) { el.checked = false; return; }
+  await api("/api/settings", {live_trading: el.checked}); toast(el.checked ? "Live trading ON" : "Live trading off — paper mode"); refresh();
+}
+
+refresh(); setInterval(() => { if (!document.hidden && !CUR && !AID) refresh(); }, 5000);
+</script>
+</body>
+</html>
